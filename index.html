@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>Ohm's Law — RT และ IT</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --grid: #1e293b;
+      --wire: #e2e8f0;
+      --blue: #38bdf8;
+      --green: #4ade80;
+      --amber: #facc15;
+      --muted: #94a3b8;
+      --panel: rgba(15, 23, 42, .78);
+      --mono: "JetBrains Mono", monospace;
+      --sans: "Prompt", "Inter", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      color: #f8fafc;
+      background: #070d19;
+      font-family: var(--sans);
+    }
+
+    button { font: inherit; }
+
+    .frame {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: min(100vw, 56.25vh);
+      height: min(100dvh, 177.78vw);
+      min-height: 0;
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      isolation: isolate;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+        linear-gradient(rgba(30, 41, 59, .35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, .35) 1px, transparent 1px);
+      background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+      box-shadow: 0 24px 100px rgba(0, 0, 0, .55);
+    }
+
+    .header {
+      flex: 0 0 15%;
+      min-height: 112px;
+      padding: clamp(18px, 3.2vh, 42px) clamp(20px, 4vw, 44px) 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(8px, 1.4vh, 16px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--blue);
+      font-size: clamp(10px, 1.45vh, 15px);
+      font-weight: 600;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 12px var(--blue);
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 760px;
+      font-size: clamp(20px, 3.2vh, 36px);
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -.025em;
+    }
+
+    .step-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #cbd5e1;
+      font-size: clamp(10px, 1.45vh, 15px);
+    }
+
+    .step-count {
+      flex: none;
+      color: var(--amber);
+      font: 600 clamp(10px, 1.35vh, 14px) var(--mono);
+    }
+
+    .progress-track {
+      height: 4px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, .18);
+    }
+
+    .progress {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--blue), var(--amber));
+      box-shadow: 0 0 12px rgba(56, 189, 248, .6);
+      transition: width 1.7s cubic-bezier(.2, .75, .2, 1);
+    }
+
+    .stage {
+      position: relative;
+      flex: 0 0 50%;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 0 2.5%;
+      transition: flex-basis .35s ease;
+    }
+
+    #circuit {
+      width: 100%;
+      max-height: 100%;
+      overflow: visible;
+    }
+
+    .wire {
+      fill: none;
+      stroke: var(--wire);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .resistor {
+      fill: rgba(15, 23, 42, .82);
+      stroke: var(--wire);
+      stroke-width: 3;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .resistor.highlight-blue { stroke: var(--blue); filter: url(#glow-blue); }
+    .resistor.highlight-green { stroke: var(--green); filter: url(#glow-green); }
+    .resistor.highlight-amber { stroke: var(--amber); filter: url(#glow-amber); stroke-width: 4; }
+
+    .component-label {
+      fill: #f8fafc;
+      font: 600 17px var(--mono);
+      text-anchor: middle;
+    }
+
+    .component-value {
+      fill: #cbd5e1;
+      font: 500 14px var(--mono);
+      text-anchor: middle;
+    }
+
+    .small-label {
+      fill: #cbd5e1;
+      font: 500 15px var(--mono);
+      text-anchor: middle;
+    }
+
+    .node { fill: var(--wire); }
+
+    .highlight-box {
+      fill: rgba(56, 189, 248, .045);
+      stroke: var(--blue);
+      stroke-width: 2;
+      stroke-dasharray: 8 7;
+      rx: 14;
+      vector-effect: non-scaling-stroke;
+      filter: url(#glow-blue);
+      animation: box-in .55s ease both;
+    }
+
+    .highlight-box.green {
+      fill: rgba(74, 222, 128, .045);
+      stroke: var(--green);
+      filter: url(#glow-green);
+    }
+
+    .highlight-box.amber {
+      fill: rgba(250, 204, 21, .055);
+      stroke: var(--amber);
+      stroke-dasharray: none;
+      filter: url(#glow-amber);
+    }
+
+    .enter {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: component-in 1.7s cubic-bezier(.2, .75, .2, 1) both;
+    }
+
+    .principle {
+      fill: var(--amber);
+      font: 600 19px var(--sans);
+      text-anchor: middle;
+    }
+
+    .principle-arrow {
+      fill: none;
+      stroke: var(--amber);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 9 10;
+      marker-end: url(#arrow-amber);
+      animation: dash 1.3s linear infinite;
+    }
+
+    .current-path {
+      fill: none;
+      stroke: rgba(250, 204, 21, .38);
+      stroke-width: 3;
+      stroke-dasharray: 4 11;
+      stroke-linecap: round;
+    }
+
+    .electron {
+      fill: var(--amber);
+      filter: url(#glow-amber);
+    }
+
+    .source-pole {
+      fill: var(--amber);
+      font: 700 20px var(--mono);
+      text-anchor: middle;
+    }
+
+    .source-name {
+      fill: #cbd5e1;
+      font: 600 15px var(--mono);
+      text-anchor: middle;
+    }
+
+    .board {
+      flex: 1 1 35%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 10px clamp(18px, 3.6vw, 40px) clamp(15px, 2.2vh, 26px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+
+    .formula-card {
+      flex: 1;
+      min-height: 0;
+      padding: clamp(14px, 2.1vh, 24px) clamp(16px, 2.4vw, 26px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(7px, 1vh, 12px);
+      overflow: auto;
+      border: 1px solid rgba(148, 163, 184, .2);
+      border-radius: 20px;
+      background: var(--panel);
+      box-shadow: 0 18px 50px rgba(2, 6, 23, .24), inset 0 1px rgba(255,255,255,.04);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .card-kicker {
+      color: var(--blue);
+      font-size: clamp(10px, 1.3vh, 13px);
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .formula-title {
+      margin: 0;
+      font-size: clamp(15px, 2vh, 22px);
+      line-height: 1.4;
+      font-weight: 600;
+    }
+
+    .formula-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      color: #e2e8f0;
+      font: 500 clamp(11px, 1.58vh, 17px)/1.55 var(--mono);
+      overflow-wrap: anywhere;
+    }
+
+    .formula-line { animation: fade-up .45s ease both; }
+    .formula-line:nth-child(2) { animation-delay: .08s; }
+    .formula-line:nth-child(3) { animation-delay: .16s; }
+
+    .fraction {
+      display: inline-flex;
+      vertical-align: middle;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.25;
+      margin: 0 .08em;
+    }
+
+    .fraction > span:first-child {
+      width: 100%;
+      padding: 0 .18em .08em;
+      border-bottom: 1px solid currentColor;
+      text-align: center;
+    }
+    .fraction > span:last-child { padding: .08em .18em 0; }
+
+    .note {
+      color: var(--muted);
+      font-size: clamp(10px, 1.35vh, 14px);
+      line-height: 1.5;
+    }
+
+    .answer {
+      margin-top: 3px;
+      padding: clamp(10px, 1.4vh, 16px);
+      border: 1px solid rgba(250, 204, 21, .4);
+      border-radius: 12px;
+      color: var(--amber);
+      background: rgba(250, 204, 21, .08);
+      font: 700 clamp(12px, 1.75vh, 19px)/1.5 var(--mono);
+      text-align: center;
+      box-shadow: 0 0 22px rgba(250, 204, 21, .1);
+      animation: fade-up .5s ease both;
+    }
+
+    .controls {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: clamp(12px, 1.9vh, 20px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+
+    .controls button, .ui-toggle {
+      min-width: 42px;
+      min-height: 42px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: 1px solid rgba(148, 163, 184, .25);
+      border-radius: 12px;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, .74);
+      cursor: pointer;
+      transition: border-color .2s ease, background .2s ease, transform .2s ease;
+    }
+
+    .controls button:hover, .ui-toggle:hover {
+      border-color: rgba(56, 189, 248, .7);
+      background: rgba(30, 41, 59, .98);
+      transform: translateY(-1px);
+    }
+
+    .controls button:focus-visible, .ui-toggle:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 3px;
+    }
+
+    .controls .play {
+      flex: 1;
+      border-color: rgba(56, 189, 248, .45);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .controls .reset { color: #cbd5e1; }
+    .button-icon { font-size: 18px; line-height: 1; }
+
+    .ui-toggle {
+      position: absolute;
+      z-index: 4;
+      top: 12px;
+      right: 12px;
+      min-width: auto;
+      min-height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 11px;
+      background: rgba(15, 23, 42, .86);
+      opacity: .8;
+    }
+
+    .ui-hidden .header, .ui-hidden .board {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+    }
+
+    .ui-hidden .stage { flex: 1 1 auto; padding: 4%; }
+    .ui-hidden #circuit { width: min(100%, 900px); max-height: 90%; }
+
+    @keyframes box-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes component-in {
+      from { opacity: 0; transform: scale(.88) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes fade-up { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes dash { to { stroke-dashoffset: -38; } }
+
+    @media (max-height: 700px) {
+      .header { min-height: 88px; }
+      .formula-card { border-radius: 14px; }
+      .controls button { min-height: 36px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="frame" id="frame">
+    <header class="header">
+      <div class="eyebrow">Electrical Engineering · Ohm's Law</div>
+      <h1>Ohm's Law: การยุบวงจรหาค่า RT และ IT</h1>
+      <div class="step-meta">
+        <span id="step-title" aria-live="polite"></span>
+        <span class="step-count" id="step-count"></span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-label="ความคืบหน้าบทเรียน" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0">
+        <div class="progress" id="progress"></div>
+      </div>
+    </header>
+
+    <section class="stage" aria-label="แผนภาพวงจรไฟฟ้า">
+      <svg id="circuit" viewBox="0 0 900 620" role="img" aria-labelledby="svg-title svg-desc">
+        <title id="svg-title">แผนภาพวงจรสำหรับหาความต้านทานรวม</title>
+        <desc id="svg-desc">วงจรแหล่งจ่ายไฟ 40 โวลต์และตัวต้านทานที่กำลังแสดงขั้นตอนการยุบวงจร</desc>
+        <defs>
+          <filter id="glow-blue" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glow-green" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="5" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <filter id="glow-amber" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="6" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#facc15"/>
+          </marker>
+        </defs>
+        <g id="drawing"></g>
+      </svg>
+    </section>
+
+    <section class="board" aria-label="คำอธิบายและสมการ">
+      <div class="formula-card" aria-live="polite">
+        <div class="card-kicker" id="card-kicker"></div>
+        <h2 class="formula-title" id="formula-title"></h2>
+        <div class="formula-lines" id="formula-lines"></div>
+        <div class="note" id="note"></div>
+        <div class="answer" id="answer" hidden></div>
+      </div>
+      <nav class="controls" aria-label="ควบคุมแอนิเมชัน">
+        <button class="play" id="play" type="button" aria-label="เล่นแอนิเมชัน">
+          <span class="button-icon" id="play-icon">▶</span><span id="play-label">เล่น</span>
+        </button>
+        <button id="prev" type="button" aria-label="ขั้นก่อนหน้า"><span class="button-icon">‹</span> ก่อน</button>
+        <button id="next" type="button" aria-label="ขั้นถัดไป">ถัดไป <span class="button-icon">›</span></button>
+        <button class="reset" id="reset" type="button" aria-label="เริ่มใหม่">↺</button>
+      </nav>
+    </section>
+    <button class="ui-toggle" id="ui-toggle" type="button" aria-pressed="false">Hide UI</button>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const steps = [
+        {
+          title: "ภาพรวมวงจร",
+          kicker: "เริ่มต้น · วิเคราะห์โครงสร้าง",
+          heading: "ยุบวงจรจากด้านขวาเข้าหาแหล่งจ่าย",
+          lines: ["วงจรประกอบด้วยตัวต้านทาน 9 ตัว", "เริ่มจากชุดที่อยู่ไกลแหล่งจ่ายที่สุด"],
+          note: "หลักการ: ยุบจากฝั่งที่ไกลแหล่งจ่ายไฟที่สุด (ขวา → ซ้าย)"
+        },
+        {
+          title: "ยุบขนานชุดขวาสุด R8 // R9",
+          kicker: "Step 1 · วงจรขนาน",
+          heading: "หาความต้านทานสมมูล R89",
+          lines: ["R89 = <span class=\"fraction\"><span>R8 × R9</span><span>R8 + R9</span></span>", "= <span class=\"fraction\"><span>4 × 8</span><span>4 + 8</span></span> = 32 / 12 ≈ 2.67 Ω"],
+          note: "ตัวต้านทานขนานใช้ผลคูณหารด้วยผลบวก"
+        },
+        {
+          title: "ยุบอนุกรมชุดขวาสุด R7 + R89",
+          kicker: "Step 2 · วงจรอนุกรม",
+          heading: "รวม R7 กับ R89",
+          lines: ["R789 = R7 + R89", "= 1 + 2.67 = 3.67 Ω"],
+          note: "ตัวต้านทานอนุกรมนำค่ามาบวกกัน"
+        },
+        {
+          title: "ยุบขนานชุดตรงกลาง R5 // R6",
+          kicker: "Step 3 · วงจรขนาน",
+          heading: "หาความต้านทานสมมูล R56",
+          lines: ["R56 = <span class=\"fraction\"><span>R5 × R6</span><span>R5 + R6</span></span>", "= <span class=\"fraction\"><span>4 × 6</span><span>4 + 6</span></span> = 24 / 10 = 2.4 Ω"],
+          note: "กิ่ง R56 ขนานกับกิ่ง R789"
+        },
+        {
+          title: "ยุบ R56 // R789",
+          kicker: "Step 4 · วงจรขนาน",
+          heading: "รวมกิ่งกลางและกิ่งขวาเป็น Rmid",
+          lines: ["Rmid = <span class=\"fraction\"><span>2.4 × 3.67</span><span>2.4 + 3.67</span></span>", "= 8.808 / 6.07 ≈ 1.45 Ω"],
+          note: "คงค่าความละเอียดระหว่างคำนวณ แล้วปัดเศษเพื่อแสดงผล"
+        },
+        {
+          title: "ยุบอนุกรมชุดกลาง R4 + Rmid",
+          kicker: "Step 5 · วงจรอนุกรม",
+          heading: "รวม R4 กับ Rmid",
+          lines: ["R4-9 = R4 + Rmid", "= 1 + 1.45 = 2.45 Ω"],
+          note: "ได้กิ่งสมมูลแทนเครือข่าย R4 ถึง R9"
+        },
+        {
+          title: "ยุบขนานชุดซ้ายสุด R2 // R3",
+          kicker: "Step 6 · วงจรขนาน",
+          heading: "ตัวต้านทานสองตัวมีค่าเท่ากัน",
+          lines: ["R23 = <span class=\"fraction\"><span>2</span><span>2</span></span> = 1 Ω"],
+          note: "ค่าเท่ากันต่อขนานกัน หารค่าตัวต้านทานด้วย 2 ได้เลย"
+        },
+        {
+          title: "ยุบ R23 // R4-9",
+          kicker: "Step 7 · วงจรขนาน",
+          heading: "รวมกิ่งที่เหลือเป็น Rright",
+          lines: ["Rright = <span class=\"fraction\"><span>1 × 2.45</span><span>1 + 2.45</span></span>", "= 2.45 / 3.45 ≈ 0.71 Ω"],
+          note: "เครือข่ายด้านขวาของ R1 ถูกแทนด้วยตัวต้านทานเดียว"
+        },
+        {
+          title: "ยุบอนุกรมตัวสุดท้าย · หา RT",
+          kicker: "Step 8 · ความต้านทานรวม",
+          heading: "รวม R1 กับ Rright",
+          lines: ["RT = R1 + Rright", "= 1 + 0.71 = 1.71 Ω"],
+          note: "วงจรเหลือแหล่งจ่าย 40 V ต่ออนุกรมกับ RT",
+          answer: "RT = 1.71 Ω"
+        },
+        {
+          title: "คำนวณกระแสรวม IT",
+          kicker: "Step 9 · กฎของโอห์ม",
+          heading: "หากระแสรวมจาก IT = VT / RT",
+          lines: ["IT = <span class=\"fraction\"><span>VT</span><span>RT</span></span>", "= <span class=\"fraction\"><span>40 V</span><span>1.71 Ω</span></span> ≈ 23.39 A"],
+          note: "กระแสไหลวนตามเข็มนาฬิกาจากขั้วบวก ผ่าน RT กลับสู่ขั้วลบ",
+          answer: "คำตอบข้อ 1.1 :  RT = 1.71 Ω  |  IT = 23.39 A"
+        }
+      ];
+
+      const frame = document.getElementById("frame");
+      const drawing = document.getElementById("drawing");
+      const stepTitle = document.getElementById("step-title");
+      const stepCount = document.getElementById("step-count");
+      const progress = document.getElementById("progress");
+      const progressTrack = document.querySelector(".progress-track");
+      const kicker = document.getElementById("card-kicker");
+      const heading = document.getElementById("formula-title");
+      const formulaLines = document.getElementById("formula-lines");
+      const note = document.getElementById("note");
+      const answer = document.getElementById("answer");
+      const playButton = document.getElementById("play");
+      const playIcon = document.getElementById("play-icon");
+      const playLabel = document.getElementById("play-label");
+      const toggleButton = document.getElementById("ui-toggle");
+      let currentStep = 0;
+      let playTimer = null;
+      const duration = 4500;
+
+      const wire = (x1, y1, x2, y2, extra = "") =>
+        `<path class="wire ${extra}" d="M ${x1} ${y1} L ${x2} ${y2}"/>`;
+      const resistorPath = (x, y, orientation, size = 38) => {
+        const points = [];
+        const start = orientation === "h" ? x - size : y - size;
+        const end = orientation === "h" ? x + size : y + size;
+        const count = 8;
+        for (let i = 0; i <= count; i++) {
+          const along = start + (end - start) * i / count;
+          const offset = i === 0 || i === count ? 0 : (i % 2 ? -10 : 10);
+          points.push(orientation === "h" ? `${along},${y + offset}` : `${x + offset},${along}`);
+        }
+        return points.join(" ");
+      };
+
+      function resistor(x, y, orientation, label, value, options = {}) {
+        const size = options.size || 38;
+        const cls = options.highlight ? `highlight-${options.highlight}` : "";
+        const path = resistorPath(x, y, orientation, size);
+        const labelY = orientation === "h" ? y - 28 : y - size - 15;
+        const valueY = orientation === "h" ? y + 34 : y + size + 22;
+        const labelX = orientation === "h" ? x : x + (options.labelDx || 0);
+        return `<g class="enter">
+          <polyline class="resistor ${cls}" points="${path}"/>
+          <text class="component-label" x="${labelX}" y="${labelY}">${label}</text>
+          <text class="component-value" x="${labelX}" y="${valueY}">${value}</text>
+        </g>`;
+      }
+
+      function verticalBranch(x, top, bottom, components) {
+        const mid = (top + bottom) / 2;
+        const half = components.length > 1 ? 34 : 0;
+        let out = "";
+        if (components.length === 1) {
+          const c = components[0];
+          out += wire(x, top, x, mid - 42);
+          out += resistor(x, mid, "v", c.label, c.value, { size: 42, highlight: c.highlight, labelDx: c.labelDx });
+          out += wire(x, mid + 42, x, bottom);
+        } else {
+          components.forEach((c, i) => {
+            const cx = x + (i === 0 ? -half : half);
+            out += wire(x, top, cx, top);
+            out += wire(cx, top, cx, mid - 42);
+            out += resistor(cx, mid, "v", c.label, c.value, { size: 42, highlight: c.highlight });
+            out += wire(cx, mid + 42, cx, bottom);
+            out += wire(cx, bottom, x, bottom);
+          });
+        }
+        return out;
+      }
+
+      function horizontalResistor(x1, x2, y, label, value, highlight) {
+        const mid = (x1 + x2) / 2;
+        const half = 39;
+        return wire(x1, y, mid - half, y) +
+          resistor(mid, y, "h", label, value, { highlight }) +
+          wire(mid + half, y, x2, y);
+      }
+
+      function source(x = 90, top = 130, bottom = 510) {
+        return `<g>
+          ${wire(x, top, x, 239)}
+          ${wire(x, 307, x, bottom)}
+          <path class="wire" d="M ${x - 26} 257 H ${x + 26} M ${x - 16} 287 H ${x + 16}"/>
+          <text class="source-pole" x="${x + 38}" y="260">+</text>
+          <text class="source-pole" x="${x + 38}" y="295">−</text>
+          <text class="source-name" x="${x}" y="345">VT = 40V</text>
+        </g>`;
+      }
+
+      function nodes(xs, y) {
+        return xs.map(x => `<circle class="node" cx="${x}" cy="${y}" r="5"/>`).join("");
+      }
+
+      function fullCircuit(stage) {
+        const top = 130, bottom = 510, x0 = 90;
+        if (stage === 0 || stage === 1) {
+          const x1 = 320, x2 = 560, x3 = 780;
+          let out = source(x0, top, bottom);
+          out += horizontalResistor(x0, x1, top, "R1", "1Ω", stage === 8 ? "green" : "");
+          out += horizontalResistor(x1, x2, top, "R4", "1Ω");
+          out += horizontalResistor(x2, x3, top, "R7", "1Ω", stage === 2 ? "green" : "");
+          out += wire(x0, bottom, x3, bottom);
+          out += verticalBranch(x1, top, bottom, [
+            { label: "R2", value: "2Ω" }, { label: "R3", value: "2Ω" }
+          ]);
+          out += verticalBranch(x2, top, bottom, [
+            { label: "R5", value: "4Ω" }, { label: "R6", value: "6Ω" }
+          ]);
+          out += verticalBranch(x3, top, bottom, stage === 0
+            ? [{ label: "R8", value: "4Ω" }, { label: "R9", value: "8Ω" }]
+            : [{ label: "R89", value: "2.67Ω", highlight: "blue" }]);
+          out += nodes([x1, x2, x3], top);
+          if (stage === 1) out += `<rect class="highlight-box" x="718" y="185" width="124" height="250"/>`;
+          if (stage === 0) out += `<g>
+            <path class="principle-arrow" d="M 785 565 H 390"/>
+            <text class="principle" x="588" y="600">ยุบจากขวา → ซ้าย</text>
+          </g>`;
+          return out;
+        }
+
+        if (stage >= 2 && stage <= 3) {
+          const x1 = 320, x2 = 560, x3 = 780;
+          let out = source(x0, top, bottom);
+          out += horizontalResistor(x0, x1, top, "R1", "1Ω");
+          out += horizontalResistor(x1, x2, top, "R4", "1Ω");
+          out += wire(x2, top, x3, top);
+          out += wire(x0, bottom, x3, bottom);
+          out += verticalBranch(x1, top, bottom, [
+            { label: "R2", value: "2Ω" }, { label: "R3", value: "2Ω" }
+          ]);
+          out += verticalBranch(x2, top, bottom, stage === 2
+            ? [{ label: "R5", value: "4Ω" }, { label: "R6", value: "6Ω" }]
+            : [{ label: "R56", value: "2.4Ω", highlight: "blue" }]);
+          out += verticalBranch(x3, top, bottom, [
+            { label: "R789", value: "3.67Ω", highlight: stage === 2 ? "green" : "" }
+          ]);
+          out += nodes([x1, x2, x3], top);
+          if (stage === 2) out += `<rect class="highlight-box green" x="526" y="88" width="300" height="367"/>`;
+          if (stage === 3) out += `<rect class="highlight-box" x="516" y="185" width="113" height="250"/>`;
+          return out;
+        }
+
+        if (stage === 4) {
+          const x1 = 320, x2 = 560;
+          let out = source(x0, top, bottom);
+          out += horizontalResistor(x0, x1, top, "R1", "1Ω");
+          out += horizontalResistor(x1, x2, top, "R4", "1Ω");
+          out += wire(x0, bottom, x2, bottom);
+          out += verticalBranch(x1, top, bottom, [
+            { label: "R2", value: "2Ω" }, { label: "R3", value: "2Ω" }
+          ]);
+          out += verticalBranch(x2, top, bottom, [
+            { label: "Rmid", value: "1.45Ω", highlight: "blue" }
+          ]);
+          out += nodes([x1, x2], top);
+          out += `<rect class="highlight-box" x="516" y="184" width="116" height="252"/>`;
+          return out;
+        }
+
+        if (stage === 5 || stage === 6 || stage === 7) {
+          const x1 = 390;
+          let out = source(x0, top, bottom);
+          out += horizontalResistor(x0, x1, top, "R1", "1Ω");
+          out += wire(x0, bottom, x1, bottom);
+          if (stage === 5) {
+            out += verticalBranch(x1, top, bottom, [{ label: "R4-9", value: "2.45Ω", highlight: "green" }]);
+            out += `<rect class="highlight-box green" x="302" y="85" width="180" height="360"/>`;
+          } else if (stage === 6) {
+            out += verticalBranch(x1, top, bottom, [
+              { label: "R23", value: "1Ω", highlight: "blue" },
+              { label: "R4-9", value: "2.45Ω" }
+            ]);
+            out += `<rect class="highlight-box" x="305" y="185" width="170" height="250"/>`;
+          } else {
+            out += verticalBranch(x1, top, bottom, [{ label: "Rright", value: "0.71Ω", highlight: "blue" }]);
+            out += `<rect class="highlight-box" x="335" y="185" width="110" height="250"/>`;
+          }
+          out += nodes([x1], top);
+          return out;
+        }
+
+        return simplifiedCircuit(stage);
+      }
+
+      function simplifiedCircuit(stage) {
+        const top = 130, bottom = 510, sx = 185, rx = 575;
+        const isCurrent = stage === 9;
+        let out = source(sx, top, bottom);
+        out += wire(sx, top, rx, top);
+        out += verticalBranch(rx, top, bottom, [
+          { label: "RT", value: "1.71Ω", highlight: "amber" }
+        ]);
+        out += wire(rx, bottom, sx, bottom);
+        out += `<rect class="highlight-box amber" x="${rx - 85}" y="202" width="170" height="205"/>`;
+        if (isCurrent) {
+          const d = `M ${sx} ${top} H ${rx} V ${bottom} H ${sx} V ${top}`;
+          out += `<path id="current-route" class="current-path" d="${d}"/>`;
+          [0, 1.2, 2.4, 3.6].forEach(delay =>
+            out += `<circle class="electron" r="6">
+              <animateMotion dur="4s" begin="${delay}s" repeatCount="indefinite" rotate="auto">
+                <mpath href="#current-route"/>
+              </animateMotion>
+            </circle>`);
+          out += `<text class="principle" x="580" y="570">IT ≈ 23.39 A</text>`;
+        }
+        return out;
+      }
+
+      function renderCircuit(index) {
+        drawing.innerHTML = fullCircuit(index);
+      }
+
+      function render(index) {
+        currentStep = Math.max(0, Math.min(steps.length - 1, index));
+        const item = steps[currentStep];
+        stepTitle.textContent = item.title;
+        stepCount.textContent = `STEP ${currentStep} / 9`;
+        progress.style.width = `${currentStep / 9 * 100}%`;
+        progressTrack.setAttribute("aria-valuenow", String(currentStep));
+        kicker.textContent = item.kicker;
+        heading.textContent = item.heading;
+        formulaLines.innerHTML = item.lines
+          .map((line, i) => `<div class="formula-line" style="animation-delay:${i * .07}s">${line}</div>`)
+          .join("");
+        note.textContent = item.note || "";
+        answer.hidden = !item.answer;
+        answer.textContent = item.answer || "";
+        renderCircuit(currentStep);
+      }
+
+      function stop() {
+        if (playTimer) window.clearInterval(playTimer);
+        playTimer = null;
+        playIcon.textContent = "▶";
+        playLabel.textContent = "เล่น";
+        playButton.setAttribute("aria-label", "เล่นแอนิเมชัน");
+      }
+
+      function next() {
+        if (currentStep >= steps.length - 1) {
+          stop();
+          return;
+        }
+        render(currentStep + 1);
+        if (currentStep === steps.length - 1) stop();
+      }
+
+      function togglePlay() {
+        if (playTimer) {
+          stop();
+          return;
+        }
+        if (currentStep === steps.length - 1) render(0);
+        playIcon.textContent = "Ⅱ";
+        playLabel.textContent = "หยุด";
+        playButton.setAttribute("aria-label", "หยุดแอนิเมชัน");
+        playTimer = window.setInterval(next, duration);
+      }
+
+      playButton.addEventListener("click", togglePlay);
+      document.getElementById("prev").addEventListener("click", () => {
+        stop();
+        render(currentStep - 1);
+      });
+      document.getElementById("next").addEventListener("click", () => {
+        stop();
+        next();
+      });
+      document.getElementById("reset").addEventListener("click", () => {
+        stop();
+        render(0);
+      });
+
+      toggleButton.addEventListener("click", () => {
+        const hidden = frame.classList.toggle("ui-hidden");
+        toggleButton.textContent = hidden ? "Show UI" : "Hide UI";
+        toggleButton.setAttribute("aria-pressed", String(hidden));
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;
+        if (event.code === "Space") {
+          event.preventDefault();
+          togglePlay();
+        } else if (event.key === "ArrowRight") {
+          stop();
+          next();
+        } else if (event.key === "ArrowLeft") {
+          stop();
+          render(currentStep - 1);
+        }
+      });
+
+      render(0);
+    })();
+  </script>
+</body>
+</html>
